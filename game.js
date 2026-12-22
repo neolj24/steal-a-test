@@ -54,7 +54,7 @@ const E=['시험지를 가방에 넣어 나오는 데 성공했다!'];
 
 /* ---------- 계정 (학번 로그인 · 닉네임 · 랭킹) ---------- */
 // 게임 안 랭킹은 이 브라우저(localStorage)의 기록만 보여준다.
-const SHEET_URL=''; // Apps Script 웹 앱 주소(…/exec)를 여기에 넣으면 클리어 기록이 운영자 시트로 전송된다
+const SHEET_URL='https://script.google.com/macros/s/AKfycbxo_-GvUd9e2XGRtTDaAdJ-oatTgwdiWDLzWjIZ7bV683ZYgYNsLAlViOOfuNCH_U6ZbQ/exec'; // Apps Script 웹 앱 주소(…/exec)를 여기에 넣으면 클리어 기록이 운영자 시트로 전송된다
 function flush(){if(!SHEET_URL)return;for(const r of JSON.parse(ST('q')||'[]'))
  fetch(SHEET_URL,{method:'POST',mode:'no-cors',body:JSON.stringify(r)}).then(()=>ST('q',JSON.stringify(JSON.parse(ST('q')||'[]').filter(o=>o.k!==r.k)))).catch(()=>{})} // 인터넷이 끊기면 다음에 다시 전송
 function send(t){if(!SHEET_URL)return;const q=JSON.parse(ST('q')||'[]');q.push({k:Date.now(),id:me,nick:mem[me].nick,t});ST('q',JSON.stringify(q));flush()}
