@@ -97,8 +97,25 @@ function menu(){if(!me)return login();setS('menu');
  if(!mem[me].nick)nickForm(1)}
 function panel(h){ui.insertAdjacentHTML('beforeend','<div class="c" id="pn"><div class="card">'+h+'<button id="cl">닫기</button></div></div>');$('#cl').onclick=()=>$('#pn').remove()}
 function how(){panel('<h2>게임 방법</h2><dl><dt>목표</dt><dd>들키지 않고 후문까지 탈출</dd><dt>이동</dt><dd>← → 또는 A D · 모바일 ◀ ▶</dd><dt>달리기</dt><dd>Shift · 빠르지만 소리가 나고 스태미나 소모</dd><dt>숨기</dt><dd>문 앞에서 Space 또는 상호작용</dd><dt>경비원</dt><dd>두 번 들키면 실패</dd><dt>선생님</dt><dd>들키면 공격! 좌우로 피하기</dd><dt>주의</dt><dd>바닥의 비닐은 소리가 나요</dd></dl>')}
-function rank(){mem=users();const a=Object.keys(mem).filter(k=>mem[k].best!=null).sort((p,q)=>mem[p].best-mem[q].best);
- panel('<h2>이 기기 랭킹</h2><p>'+(a.length?a.slice(0,10).map((k,i)=>(i+1)+'위  '+esc(mem[k].nick||'?')+'  '+mem[k].best.toFixed(1)+'초').join('\n'):'아직 기록이 없어요.')+'</p>')}
+function rank(){
+ mem=users();
+ const a=Object.keys(mem).filter(k=>mem[k].best!=null).sort((p,q)=>mem[p].best-mem[q].best);
+ const local=a.slice(0,10).map((k,i)=>(i+1)+'위  '+esc(mem[k].nick||'?')+'  '+mem[k].best.toFixed(1)+'초').join('\n');
+ panel('<h2>랭킹</h2><div id="lk"><h3>이 기기</h3><p>'+((local)?local:'아직 기록이 없어요.')+'</p></div><div id="gr"><h3>전체 랭킹</h3><p>불러오는 중...</p></div>');
+ if(!SHEET_URL){$('#gr').innerHTML='<h3>전체 랭킹</h3><p>운영자 시트 연동이 아직 설정되지 않았어요.</p>';return}
+ const cb='rankCallback'+Date.now();
+ window[cb]=data=>{
+  const rows=Array.isArray(data&&data.ranking)?data.ranking:[];
+  $('#gr').innerHTML='<h3>전체 랭킹</h3><p>'+(
+   rows.length?rows.slice(0,10).map(r=>(r.rank)+'위  '+esc(r.nick)+'  '+Number(r.time).toFixed(1)+'초').join('\n'):'아직 기록이 없어요.'
+  )+'</p>';
+  delete window[cb];
+ };
+ const s=document.createElement('script');
+ s.onerror=()=>{$('#gr').innerHTML='<h3>전체 랭킹</h3><p>전체 랭킹을 불러오지 못했어요.</p>';delete window[cb]};
+ s.src=SHEET_URL+(SHEET_URL.includes('?')?'&':'?')+'callback='+encodeURIComponent(cb);
+ document.head.appendChild(s)
+}
 async function story(L){setS('story');ui.innerHTML='<div id="sx"></div>'+'<button class="sk" id="sk">건너뛰기</button>';let sk=0;$('#sk').onclick=()=>sk=1; // 어느 경로든 오른쪽 위에 표시
  const t=$('#sx');for(const l of L){if(sk)break;t.textContent=l;await sl(80);t.style.opacity=1;await sl(3000,()=>sk);t.style.opacity=0;await sl(950,()=>sk)}}
 async function run(){
