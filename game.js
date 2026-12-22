@@ -53,11 +53,8 @@ const L1=['기말이 이틀 남았는데\n공부를 하나도 안 해버렸다..
 const E=['시험지를 가방에 넣어 나오는 데 성공했다!'];
 
 /* ---------- 계정 (학번 로그인 · 닉네임 · 랭킹) ---------- */
-// 게임 안 랭킹은 이 브라우저(localStorage)의 기록만 보여준다.
-const SHEET_URL='https://script.google.com/macros/s/AKfycbxo_-GvUd9e2XGRtTDaAdJ-oatTgwdiWDLzWjIZ7bV683ZYgYNsLAlViOOfuNCH_U6ZbQ/exec'; // Apps Script 웹 앱 주소(…/exec)를 여기에 넣으면 클리어 기록이 운영자 시트로 전송된다
-function flush(){if(!SHEET_URL)return;for(const r of JSON.parse(ST('q')||'[]'))
- fetch(SHEET_URL,{method:'POST',mode:'no-cors',body:JSON.stringify(r)}).then(()=>ST('q',JSON.stringify(JSON.parse(ST('q')||'[]').filter(o=>o.k!==r.k)))).catch(()=>{})} // 인터넷이 끊기면 다음에 다시 전송
-function send(t){if(!SHEET_URL)return;const q=JSON.parse(ST('q')||'[]');q.push({k:Date.now(),id:me,nick:mem[me].nick,t});ST('q',JSON.stringify(q));flush()}
+// 기록은 이 브라우저의 로그인 계정별 localStorage에만 저장한다.
+ST('q','[]'); // 이전 시트 연동에서 남은 전송 대기 기록 폐기
 const users=()=>{try{return JSON.parse(ST('users'))||{}}catch(e){return {}}};
 let mem=users(),me=ST('me')||''; // me: 로그인한 학번
 if(me&&!(mem[me]&&mem[me].pw))me='';
@@ -69,7 +66,7 @@ function form(title,desc,ph,val,max,ok,cancel,pin){ // 입력창 하나짜리 �
  ui.insertAdjacentHTML('beforeend','<div class="c" id="fm"><div class="card"><h2>'+title+'</h2><p>'+desc+'</p><input id="in" autocomplete="off" '+(pin?'type="password" inputmode="numeric" ':'')+'maxlength="'+max+'" placeholder="'+ph+'" value="'+esc(val)+'"><p id="er" role="alert"></p><div class="row"><button id="ok">확인</button>'+(cancel?'<button id="no">취소</button>':'')+'</div></div></div>');
  const i=$('#in'),go=()=>{const m=ok(i.value.trim());if(m)$('#er').textContent=m};
  $('#ok').onclick=go;i.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)go()};if(cancel)$('#no').onclick=()=>$('#fm').remove();i.focus()}
-function login(){setS('menu');ui.innerHTML='';form('로그인','학번 5자리를 입력하세요.'+(SHEET_URL?'\n학번, 닉네임, 클리어 기록은 운영자에게 전송됩니다.':''),'예: 10101','',5,v=>{
+function login(){setS('menu');ui.innerHTML='';form('로그인','학번 5자리를 입력하세요. 기록은 이 브라우저에만 저장됩니다.','예: 10101','',5,v=>{
  if(!/^\d{5}$/.test(v))return '학번은 숫자 5자리예요.';
  mem=users();pinForm(v)})}
 function pinForm(id,first){ // first: 처음 정할 때 입력한 값(확인 단계)
@@ -99,22 +96,8 @@ function panel(h){ui.insertAdjacentHTML('beforeend','<div class="c" id="pn"><div
 function how(){panel('<h2>게임 방법</h2><dl><dt>목표</dt><dd>들키지 않고 후문까지 탈출</dd><dt>이동</dt><dd>← → 또는 A D · 모바일 ◀ ▶</dd><dt>달리기</dt><dd>Shift · 빠르지만 소리가 나고 스태미나 소모</dd><dt>숨기</dt><dd>문 앞에서 Space 또는 상호작용</dd><dt>경비원</dt><dd>두 번 들키면 실패</dd><dt>선생님</dt><dd>들키면 공격! 좌우로 피하기</dd><dt>주의</dt><dd>바닥의 비닐은 소리가 나요</dd></dl>')}
 function rank(){
  mem=users();
- const a=Object.keys(mem).filter(k=>mem[k].best!=null).sort((p,q)=>mem[p].best-mem[q].best);
- const local=a.slice(0,10).map((k,i)=>(i+1)+'위  '+esc(mem[k].nick||'?')+'  '+mem[k].best.toFixed(1)+'초').join('\n');
- panel('<h2>랭킹</h2><div id="lk"><h3>이 기기</h3><p>'+((local)?local:'아직 기록이 없어요.')+'</p></div><div id="gr"><h3>전체 랭킹</h3><p>불러오는 중...</p></div>');
- if(!SHEET_URL){$('#gr').innerHTML='<h3>전체 랭킹</h3><p>운영자 시트 연동이 아직 설정되지 않았어요.</p>';return}
- const cb='rankCallback'+Date.now();
- window[cb]=data=>{
-  const rows=Array.isArray(data&&data.ranking)?data.ranking:[];
-  $('#gr').innerHTML='<h3>전체 랭킹</h3><p>'+(
-   rows.length?rows.slice(0,10).map(r=>(r.rank)+'위  '+esc(r.nick)+'  '+Number(r.time).toFixed(1)+'초').join('\n'):'아직 기록이 없어요.'
-  )+'</p>';
-  delete window[cb];
- };
- const s=document.createElement('script');
- s.onerror=()=>{$('#gr').innerHTML='<h3>전체 랭킹</h3><p>전체 랭킹을 불러오지 못했어요.</p>';delete window[cb]};
- s.src=SHEET_URL+(SHEET_URL.includes('?')?'&':'?')+'callback='+encodeURIComponent(cb);
- document.head.appendChild(s)
+ const u=mem[me],record=u&&u.best!=null?esc(u.nick||'?')+'  '+u.best.toFixed(1)+'초':'아직 기록이 없어요.';
+ panel('<h2>내 랭킹 기록</h2><p>'+record+'</p>');
 }
 async function story(L){setS('story');ui.innerHTML='<div id="sx"></div>'+'<button class="sk" id="sk">건너뛰기</button>';let sk=0;$('#sk').onclick=()=>sk=1; // 어느 경로든 오른쪽 위에 표시
  const t=$('#sx');for(const l of L){if(sk)break;t.textContent=l;await sl(80);t.style.opacity=1;await sl(3000,()=>sk);t.style.opacity=0;await sl(950,()=>sk)}}
@@ -123,7 +106,7 @@ async function run(){
  await story(L1);
  await fade(1);ui.innerHTML='';lives=2;inv=0;busy=0;ts0=0;hid=0;load(START);setS('play');busy=1;await banner(seg.n);await fade(0);ts0=performance.now();busy=0}
 function over(m){setS('over');ui.innerHTML='<div class="c"><div class="card"><h2>실패...</h2><p>'+m+'</p><button id="rt">다시 도전</button><button id="hm">시작 화면으로</button></div></div>';$('#rt').onclick=()=>run();$('#hm').onclick=menu}
-async function win(){const t=(performance.now()-ts0)/1000;{mem=users();const u=mem[me]=mem[me]||{},r=+t.toFixed(1);if(u.best==null||r<u.best)u.best=r;save();send(r)} // 게임 안에는 최고 기록만, 시트에는 매번 전송
+async function win(){const t=(performance.now()-ts0)/1000;{mem=users();const u=mem[me]=mem[me]||{},r=+t.toFixed(1);if(u.best==null||r<u.best)u.best=r;save()} // 로그인한 계정의 최고 기록만 저장
  await story(E);ui.innerHTML='<div class="c"><div class="card"><h2>탈출 성공!</h2><p>탈출 시간 '+t.toFixed(1)+'초</p><button id="hm">시작 화면으로</button><button id="rp">리플레이</button></div></div>';
  setS('end');$('#hm').onclick=menu;$('#rp').onclick=()=>run()}
 
@@ -298,4 +281,4 @@ addEventListener('blur',()=>{keys={};touch.l=touch.r=0});
 $('#g').addEventListener('pointerdown',e=>{if(S==='atk'){const r=$('#g').getBoundingClientRect();mv(e.clientX<r.left+r.width/2?-1:1)}});
 for(const[id,k]of[['bl','l'],['br','r'],['bd','run']]){const b=$('#'+id);b.onpointerdown=e=>{e.preventDefault();touch[k]=1};['pointerup','pointercancel','pointerleave'].forEach(n=>b.addEventListener(n,()=>touch[k]=0))}
 $('#ba').onpointerdown=e=>{e.preventDefault();act()};
-menu();flush();requestAnimationFrame(loop);
+menu();requestAnimationFrame(loop);
